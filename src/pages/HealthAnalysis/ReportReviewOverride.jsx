@@ -5,9 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   FileCheck,
-  CheckSquare,
-  Square,
-  MinusSquare,
   ArrowRight,
   ArrowLeft,
   ChevronDown,
@@ -15,7 +12,6 @@ import {
   Search,
   CheckCircle2,
   Sparkles,
-  RotateCcw,
   Eye,
   Activity,
   AlertCircle,
@@ -43,8 +39,6 @@ export default function ReportReviewOverride() {
   const [saving, setSaving] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
-  // Selection Map: { [`${paramId}_${nodeId}`]: boolean }
-  const [selections, setSelections] = useState({});
   // Expanded parameters map: { [paramId]: boolean }
   const [expandedParams, setExpandedParams] = useState({});
   // Search query
@@ -66,8 +60,6 @@ export default function ReportReviewOverride() {
   const [medicineSearch, setMedicineSearch] = useState("");
   // Global dropdown open state
   const [medicineDropdownOpen, setMedicineDropdownOpen] = useState(false);
-
-  const getItemKey = (paramId, bulletId) => `${paramId}_${bulletId}`;
 
   useEffect(() => {
     fetchData();
@@ -165,80 +157,16 @@ export default function ReportReviewOverride() {
       setMedicineNote(restoredNote);
 
       // Initialize selections map & expanded state with parameter-scoped keys
-      const initialMap = {};
       const initialExpanded = {};
-
       (analysis.analyzed_items || []).forEach((item) => {
-        const pId = item.parameter.id;
-        initialExpanded[pId] = true;
-
-        (item.sections || []).forEach((sec) => {
-          (sec.items || []).forEach((bullet) => {
-            const key = getItemKey(pId, bullet.id);
-            initialMap[key] = bullet.is_selected !== false;
-          });
-        });
+        initialExpanded[item.parameter.id] = true;
       });
-
-      setSelections(initialMap);
       setExpandedParams(initialExpanded);
     } catch (err) {
       toast.error(t("healthAnalysis.reportReviewOverride.loadFailed"));
     } finally {
       setLoading(false);
     }
-  };
-
-  const toggleItem = (paramId, bulletId) => {
-    const key = getItemKey(paramId, bulletId);
-    setSelections((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
-  };
-
-  const toggleSection = (paramId, section, shouldSelect) => {
-    setSelections((prev) => {
-      const next = { ...prev };
-      (section.items || []).forEach((it) => {
-        const key = getItemKey(paramId, it.id);
-        next[key] = shouldSelect;
-      });
-      return next;
-    });
-  };
-
-  const handleSelectAll = (selectVal) => {
-    if (!analysisData) return;
-    setSelections((prev) => {
-      const next = { ...prev };
-      (analysisData.analyzed_items || []).forEach((item) => {
-        const pId = item.parameter.id;
-        (item.sections || []).forEach((sec) => {
-          (sec.items || []).forEach((bullet) => {
-            const key = getItemKey(pId, bullet.id);
-            next[key] = selectVal;
-          });
-        });
-      });
-      return next;
-    });
-  };
-
-  const handleReset = () => {
-    if (!analysisData) return;
-    const initialMap = {};
-    (analysisData.analyzed_items || []).forEach((item) => {
-      const pId = item.parameter.id;
-      (item.sections || []).forEach((sec) => {
-        (sec.items || []).forEach((bullet) => {
-          const key = getItemKey(pId, bullet.id);
-          initialMap[key] = bullet.is_selected !== false;
-        });
-      });
-    });
-    setSelections(initialMap);
-    toast.success(t("healthAnalysis.reportReviewOverride.resetSuccess"));
   };
 
   const toggleParamExpand = (paramId) => {
@@ -251,7 +179,7 @@ export default function ReportReviewOverride() {
   const handleExpandAll = (expand) => {
     if (!analysisData) return;
     const next = {};
-    analysisData.analyzed_items.forEach((item) => {
+    (analysisData.analyzed_items || []).forEach((item) => {
       next[item.parameter.id] = expand;
     });
     setExpandedParams(next);
@@ -436,12 +364,11 @@ export default function ReportReviewOverride() {
         const paramId = item.parameter.id;
         (item.sections || []).forEach((sec) => {
           (sec.items || []).forEach((bullet) => {
-            const key = getItemKey(paramId, bullet.id);
             payload.push({
               parameter_id: paramId,
               node_id: bullet.id,
               parameter_master_content_id: bullet.id?.length === 24 ? bullet.id : undefined,
-              is_selected: Boolean(selections[key]),
+              is_selected: bullet.is_selected !== false,
             });
           });
         });
@@ -450,14 +377,9 @@ export default function ReportReviewOverride() {
       await axiosInstance.patch(`v1/visits/${visitId}/selected-content`, {
         selections: payload,
         ...(nextVisitDate ? { next_visit_date: nextVisitDate } : {}),
-        // GLOBAL recommended medicines (whole report) stored at visit level.
-        // parameter_medicines is cleared so the PDF renders the single global
-        // "Recommended Medicines" section (not repeated per parameter).
         medicines: selectedMedicines.map((m) => m._id),
         note: (medicineNote || "").trim() || undefined,
         parameter_medicines: [],
-        // Report price confirmed in the modal — saved to the visit's scan
-        // pricing snapshot and recorded with the generated report.
         report_price: {
           amount: Number(reportAmount),
           payment_status: reportPaymentStatus || "",
@@ -480,25 +402,7 @@ export default function ReportReviewOverride() {
   const reportAmountNumber = reportAmount === "" ? NaN : Number(reportAmount);
   const reportAmountValid = Number.isFinite(reportAmountNumber) && reportAmountNumber >= 0;
 
-  const { totalItemsCount, selectedItemsCount } = useMemo(() => {
-    let total = 0;
-    let selected = 0;
-    (analysisData?.analyzed_items || []).forEach((item) => {
-      const pId = item.parameter.id;
-      (item.sections || []).forEach((sec) => {
-        (sec.items || []).forEach((bullet) => {
-          total++;
-          const key = getItemKey(pId, bullet.id);
-          if (selections[key] === true) {
-            selected++;
-          }
-        });
-      });
-    });
-    return { totalItemsCount: total, selectedItemsCount: selected };
-  }, [analysisData, selections]);
-
-  const selectionPercentage = totalItemsCount > 0 ? Math.round((selectedItemsCount / totalItemsCount) * 100) : 0;
+  const abnormalItemsCount = analysisData?.analyzed_items?.length || 0;
 
   const activeMedicines = useMemo(
     () => (medicines || []).filter((m) => m.is_active !== false),
@@ -518,10 +422,24 @@ export default function ReportReviewOverride() {
 
   const filteredAnalysisItems = useMemo(() => {
     if (!analysisData?.analyzed_items) return [];
-    if (!searchQuery.trim()) return analysisData.analyzed_items;
+
+    // Filter to only items that have at least one selected bullet from Step 1
+    const selectedItems = analysisData.analyzed_items
+      .map((item) => {
+        const selectedSections = (item.sections || [])
+          .map((sec) => ({
+            ...sec,
+            items: (sec.items || []).filter((it) => it.is_selected !== false),
+          }))
+          .filter((sec) => sec.items.length > 0);
+        return { ...item, sections: selectedSections };
+      })
+      .filter((item) => item.sections.length > 0);
+
+    if (!searchQuery.trim()) return selectedItems;
 
     const q = searchQuery.toLowerCase();
-    return analysisData.analyzed_items
+    return selectedItems
       .map((item) => {
         const paramMatch =
           item.parameter.code.toLowerCase().includes(q) ||
@@ -557,30 +475,21 @@ export default function ReportReviewOverride() {
       .filter(Boolean);
   }, [analysisData, searchQuery]);
 
-  const previewSelectedParameters = useMemo(() => {
+  // Live report preview items — only points selected in Step 1
+  const previewParameters = useMemo(() => {
     if (!analysisData?.analyzed_items) return [];
     return analysisData.analyzed_items
       .map((item) => {
-        const pId = item.parameter.id;
         const validSections = (item.sections || [])
-          .map((sec) => {
-            const selectedBullets = (sec.items || []).filter(
-              (it) => selections[getItemKey(pId, it.id)] === true
-            );
-            return {
-              ...sec,
-              items: selectedBullets,
-            };
-          })
+          .map((sec) => ({
+            ...sec,
+            items: (sec.items || []).filter((it) => it.is_selected !== false),
+          }))
           .filter((sec) => sec.items.length > 0);
-
-        return {
-          ...item,
-          sections: validSections,
-        };
+        return { ...item, sections: validSections };
       })
       .filter((item) => item.sections.length > 0);
-  }, [analysisData, selections]);
+  }, [analysisData]);
 
   if (loading) {
     return <ReportSkeleton />;
@@ -645,19 +554,17 @@ export default function ReportReviewOverride() {
 
         <div className="flex items-center gap-3">
           <div className="text-right hidden sm:block">
-            <div className="text-xs text-indigo-200 font-semibold">{t("healthAnalysis.reportReviewOverride.selectedForReport")}</div>
+            <div className="text-xs text-indigo-200 font-semibold">{t("healthAnalysis.reportReviewOverride.findingsLabel", "Flagged Parameters")}</div>
             <div className="text-xl font-extrabold text-white inline-flex items-baseline gap-1">
-              <span>{selectedItemsCount}</span>
-              <span className="text-xs font-normal text-indigo-200 inline-flex items-baseline gap-1">
-                <span aria-hidden="true">/</span>
-                <span>{totalItemsCount}</span>
-                <span>{t("healthAnalysis.reportReviewOverride.points")}</span>
+              <span>{abnormalItemsCount}</span>
+              <span className="text-xs font-normal text-indigo-200">
+                {t("healthAnalysis.reportReviewOverride.detected", "Detected")}
               </span>
             </div>
           </div>
           <Button
             onClick={() => setShowConfirmModal(true)}
-            disabled={saving || selectedItemsCount === 0}
+            disabled={saving}
             className="bg-white text-indigo-700 hover:bg-indigo-50 font-bold px-5 py-2.5 rounded-xl shadow-lg shrink-0 flex items-center gap-2"
           >
             <FileCheck className="h-4 w-4 text-indigo-600" />
@@ -669,11 +576,11 @@ export default function ReportReviewOverride() {
 
       {/* 2-PART SPLIT DASHBOARD LAYOUT */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: PARAMETER CONTENT SELECTION STUDIO (7 COLS) */}
+        {/* LEFT COLUMN: PARAMETER CONTENT REVIEW STUDIO (7 COLS) */}
         <div className="lg:col-span-7 space-y-4">
           <Card className="border-0 shadow-sm sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row items-center gap-3">
+            <CardContent className="p-3.5">
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="relative flex-1 w-full">
                   <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
@@ -693,72 +600,27 @@ export default function ReportReviewOverride() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 text-xs">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleSelectAll(true)}
-                    className="h-8 px-2.5 text-xs font-semibold"
-                  >
-                    {t("healthAnalysis.reportReviewOverride.selectAll")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleSelectAll(false)}
-                    className="h-8 px-2.5 text-xs font-semibold"
-                  >
-                    {t("healthAnalysis.reportReviewOverride.deselectAll")}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={t("healthAnalysis.reportReviewOverride.resetToDefaults")}
-                    onClick={handleReset}
-                    className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1 font-semibold text-slate-700 dark:text-slate-200">
-                    <span>{selectedItemsCount}</span>
-                    <span>{t("healthAnalysis.reportReviewOverride.ofText")}</span>
-                    <span>{totalItemsCount}</span>
-                    <span>{t("healthAnalysis.reportReviewOverride.itemsSelected")}</span>
+                <div className="flex items-center gap-3 shrink-0 text-xs">
+                  <span className="text-slate-500 text-[11px] font-medium">
+                    {filteredAnalysisItems.length} {t("healthAnalysis.reportReviewOverride.parametersLabel", "parameters")}
                   </span>
-                  <span className="text-slate-400 inline-flex items-center gap-0.5">
-                    <span aria-hidden="true">(</span>
-                    <span>{selectionPercentage}</span>
-                    <span aria-hidden="true">%)</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => handleExpandAll(true)}
-                    className="text-[11px] text-indigo-600 hover:underline font-semibold"
-                  >
-                    {t("healthAnalysis.reportReviewOverride.expandAll")}
-                  </button>
                   <span className="text-slate-300">•</span>
-                  <button
-                    onClick={() => handleExpandAll(false)}
-                    className="text-[11px] text-indigo-600 hover:underline font-semibold"
-                  >
-                    {t("healthAnalysis.reportReviewOverride.collapseAll")}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => handleExpandAll(true)}
+                      className="text-[11px] text-indigo-600 hover:underline font-semibold"
+                    >
+                      {t("healthAnalysis.reportReviewOverride.expandAll")}
+                    </button>
+                    <span className="text-slate-300">•</span>
+                    <button
+                      onClick={() => handleExpandAll(false)}
+                      className="text-[11px] text-indigo-600 hover:underline font-semibold"
+                    >
+                      {t("healthAnalysis.reportReviewOverride.collapseAll")}
+                    </button>
+                  </div>
                 </div>
-              </div>
-
-              <div className="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                <div
-                  className="bg-indigo-600 h-full transition-all duration-300 rounded-full"
-                  style={{ width: `${selectionPercentage}%` }}
-                />
               </div>
             </CardContent>
           </Card>
@@ -778,11 +640,6 @@ export default function ReportReviewOverride() {
               {filteredAnalysisItems.map((item) => {
                 const param = item.parameter;
                 const isExpanded = expandedParams[param.id] !== false;
-
-                const allParamNodes = (item.sections || []).flatMap((s) => s.items || []);
-                const selectedParamNodes = allParamNodes.filter(
-                  (it) => selections[getItemKey(param.id, it.id)] === true
-                );
 
                 return (
                   <Card key={param.id} className="border-0 shadow-sm overflow-hidden rounded-2xl">
@@ -822,12 +679,6 @@ export default function ReportReviewOverride() {
                           </span>
                         </span>
 
-                        <span className="text-[11px] font-semibold text-slate-500 bg-slate-200/70 dark:bg-slate-700 px-2 py-0.5 rounded-full inline-flex items-center gap-x-0.5">
-                          <span>{selectedParamNodes.length}</span>
-                          <span aria-hidden="true">/</span>
-                          <span>{allParamNodes.length}</span>
-                        </span>
-
                         {isExpanded ? (
                           <ChevronUp className="h-4 w-4 text-slate-400" />
                         ) : (
@@ -836,76 +687,54 @@ export default function ReportReviewOverride() {
                       </div>
                     </div>
 
+                    {/* Parameter Hierarchical Sections & Guidance Bullets */}
                     {isExpanded && (
                       <CardContent className="p-5 space-y-5">
                         {(item.sections || []).map((sec) => {
                           const secItems = sec.items || [];
-                          const selectedSecItems = secItems.filter(
-                            (it) => selections[getItemKey(param.id, it.id)] === true
-                          );
-                          const allSelected = secItems.length > 0 && selectedSecItems.length === secItems.length;
-                          const someSelected = selectedSecItems.length > 0 && selectedSecItems.length < secItems.length;
 
                           return (
                             <div key={`${param.id}_${sec.id}`} className="space-y-2.5">
-                              <div className="flex items-center justify-between pb-1 border-b border-slate-100 dark:border-slate-800">
-                                <div
-                                  onClick={() => toggleSection(param.id, sec, !allSelected)}
-                                  className="flex items-center gap-2 cursor-pointer select-none group"
-                                >
-                                  {allSelected ? (
-                                    <CheckSquare className="h-4 w-4 text-indigo-600 shrink-0" />
-                                  ) : someSelected ? (
-                                    <MinusSquare className="h-4 w-4 text-indigo-600 shrink-0" />
-                                  ) : (
-                                    <Square className="h-4 w-4 text-slate-400 group-hover:text-indigo-400 shrink-0" />
-                                  )}
-                                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                              {/* Section Heading */}
+                              <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800">
+                                <div className="flex items-center gap-2">
+                                  <span className="h-2 w-2 rounded-full bg-indigo-500 shrink-0" />
+                                  <span className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">
                                     <LocalizedText value={{ en: sec.title_en, hi: sec.title_hi, gu: sec.title_gu }} />
                                   </span>
                                 </div>
 
-                                <span className="text-[10px] font-mono text-slate-400 inline-flex items-center gap-x-1">
-                                  <span>{selectedSecItems.length}</span>
-                                  <span>{t("healthAnalysis.reportReviewOverride.ofText")}</span>
-                                  <span>{secItems.length}</span>
-                                  <span>{t("healthAnalysis.reportReviewOverride.selectedWord")}</span>
+                                <span className="text-[11px] font-medium text-slate-400">
+                                  {secItems.length} {secItems.length === 1 ? t("healthAnalysis.reportReviewOverride.item", "point") : t("healthAnalysis.reportReviewOverride.items", "points")}
                                 </span>
                               </div>
 
-                              <div className="space-y-2 pl-2">
+                              {/* Section Bullet Items List */}
+                              <div className="space-y-2">
                                 {secItems.map((bullet) => {
-                                  const itemKey = getItemKey(param.id, bullet.id);
-                                  const isChecked = selections[itemKey] === true;
                                   const isSub = bullet.level > 1;
 
                                   return (
                                     <div
-                                      key={itemKey}
-                                      onClick={() => toggleItem(param.id, bullet.id)}
-                                      className={`flex items-start gap-3 p-3 rounded-xl border text-xs cursor-pointer select-none transition-all ${isSub ? "ml-5 bg-slate-50/50" : ""
-                                        } ${isChecked
-                                          ? "bg-indigo-50/60 border-indigo-200 dark:bg-indigo-950/40 dark:border-indigo-800 shadow-xs"
-                                          : "bg-slate-50/30 border-slate-200/60 opacity-60 dark:bg-slate-900"
+                                      key={`${param.id}_${bullet.id}`}
+                                      className={`flex items-start gap-3 p-3 rounded-xl border text-xs bg-slate-50/60 border-slate-200/80 dark:bg-slate-800/40 dark:border-slate-800 ${isSub ? "ml-5 bg-slate-50/30" : ""
                                         }`}
                                     >
-                                      <div className="mt-0.5 shrink-0">
-                                        {isChecked ? (
-                                          <CheckSquare className="h-4 w-4 text-indigo-600" />
-                                        ) : (
-                                          <Square className="h-4 w-4 text-slate-400" />
-                                        )}
+                                      <div className="mt-1 shrink-0">
+                                        <span className="block h-1.5 w-1.5 rounded-full bg-indigo-500" />
                                       </div>
 
                                       <div className="flex-1 min-w-0">
-                                        <p className="font-medium text-slate-900 dark:text-white leading-relaxed">
+                                        <p className="font-normal text-slate-800 dark:text-slate-100 leading-relaxed">
                                           <LocalizedText value={{ en: bullet.text_en, hi: bullet.text_hi, gu: bullet.text_gu }} />
                                         </p>
                                       </div>
 
-                                      <span className="shrink-0 text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
-                                        {bullet.categoryType || "ITEM"}
-                                      </span>
+                                      {bullet.categoryType && (
+                                        <span className="shrink-0 text-[9px] uppercase font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500">
+                                          {bullet.categoryType}
+                                        </span>
+                                      )}
                                     </div>
                                   );
                                 })}
@@ -913,7 +742,6 @@ export default function ReportReviewOverride() {
                             </div>
                           );
                         })}
-
                       </CardContent>
                     )}
                   </Card>
@@ -933,7 +761,6 @@ export default function ReportReviewOverride() {
                   {t("healthAnalysis.reportReviewOverride.livePreview")}
                 </span>
               </div>
-
             </div>
 
             <div className="p-4 overflow-y-auto max-h-[620px] space-y-4 text-xs font-sans bg-white dark:bg-slate-900">
@@ -948,20 +775,20 @@ export default function ReportReviewOverride() {
                     </p>
                   </div>
                   <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded inline-flex items-center gap-x-1">
-                    <span>{selectedItemsCount}</span>
-                    <span>{t("healthAnalysis.reportReviewOverride.pointsSelected")}</span>
+                    <span>{previewParameters.length}</span>
+                    <span>{t("healthAnalysis.reportReviewOverride.parametersWord", "Parameters")}</span>
                   </span>
                 </div>
               </div>
 
-              {previewSelectedParameters.length === 0 ? (
+              {previewParameters.length === 0 ? (
                 <div className="py-20 text-center text-slate-400 space-y-2">
                   <AlertCircle className="h-8 w-8 text-slate-300 mx-auto" />
-                  <p className="text-xs">{t("healthAnalysis.reportReviewOverride.noPointsSelected")}</p>
+                  <p className="text-xs">{t("healthAnalysis.reportReviewOverride.noAbnormal", "No abnormal items detected")}</p>
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {previewSelectedParameters.map((item) => {
+                  {previewParameters.map((item) => {
                     const p = item.parameter;
                     return (
                       <div key={p.id} className="border rounded-xl p-3 bg-slate-50/60 dark:bg-slate-800/40 space-y-2">
@@ -1046,7 +873,7 @@ export default function ReportReviewOverride() {
               </span>
               <Button
                 onClick={() => setShowConfirmModal(true)}
-                disabled={saving || selectedItemsCount === 0}
+                disabled={saving}
                 className="bg-indigo-600 hover:bg-indigo-700 font-bold text-xs"
               >
                 <FileCheck className="mr-1.5 h-4 w-4" /> {t("healthAnalysis.reportReviewOverride.generateFinalReport")}
@@ -1088,17 +915,12 @@ export default function ReportReviewOverride() {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed inline-flex flex-wrap items-center gap-x-1">
-              <span>{t("healthAnalysis.reportReviewOverride.youHaveSelected")}</span>
-              <strong className="text-indigo-600 inline-flex items-center gap-1">
-                <span>{selectedItemsCount}</span>
-                <span>{t("healthAnalysis.reportReviewOverride.contentPoints")}</span>
+              <span>{t("healthAnalysis.reportReviewOverride.confirmReportIntro", "Finalize and compile the Quantum Health Analysis report with comprehensive guidance across")}</span>
+              <strong className="text-indigo-600 inline-flex items-center gap-1 font-bold">
+                <span>{previewParameters.length}</span>
+                <span>{t("healthAnalysis.reportReviewOverride.parametersWord", "flagged parameters")}</span>
               </strong>
-              <span>{t("healthAnalysis.reportReviewOverride.across")}</span>
-              <strong className="inline-flex items-center gap-1">
-                <span>{previewSelectedParameters.length}</span>
-                <span>{t("healthAnalysis.reportReviewOverride.parametersWord")}</span>
-              </strong>
-              <span aria-hidden="true">.</span>
+              <span>, {t("healthAnalysis.reportReviewOverride.confirmWithMedicines", "recommended medicines, and clinical advice.")}</span>
             </p>
 
             <div className="p-3 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-100 text-xs space-y-1.5 text-slate-700 dark:text-slate-200">

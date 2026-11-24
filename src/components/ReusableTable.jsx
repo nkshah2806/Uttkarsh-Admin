@@ -25,6 +25,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -395,20 +396,34 @@ const ReusableTable = forwardRef(
                       />
                     </TableHead>
                   )}
-                  {headers.map((header) => (
-                    <TableHead
-                      key={header.key}
-                      onClick={() => {
-                        if (!isInitialLoading && header.filterable !== false) handleSort(header.key);
-                      }}
-                      className={header.filterable !== false && !isInitialLoading ? "cursor-pointer select-none" : ""}
-                    >
-                      <div className="flex items-center gap-2">
-                        <span>{header.label}</span>
-                        {header.filterable !== false && getSortIcon(header.key)}
-                      </div>
-                    </TableHead>
-                  ))}
+                  {headers.map((header) => {
+                    const isRight = header.align === "right" || header.key === "actions";
+                    const isCenter = header.align === "center";
+                    return (
+                      <TableHead
+                        key={header.key}
+                        onClick={() => {
+                          if (!isInitialLoading && header.filterable !== false) handleSort(header.key);
+                        }}
+                        className={cn(
+                          header.filterable !== false && !isInitialLoading ? "cursor-pointer select-none" : "",
+                          isRight ? "text-right" : isCenter ? "text-center" : "text-left",
+                          header.headerClassName,
+                          header.className
+                        )}
+                      >
+                        <div
+                          className={cn(
+                            "flex items-center gap-2",
+                            isRight ? "justify-end" : isCenter ? "justify-center" : "justify-start"
+                          )}
+                        >
+                          <span>{header.label}</span>
+                          {header.filterable !== false && getSortIcon(header.key)}
+                        </div>
+                      </TableHead>
+                    );
+                  })}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -445,15 +460,26 @@ const ReusableTable = forwardRef(
                             />
                           </TableCell>
                         )}
-                        {headers.map((header) => (
-                          <TableCell key={header.key}>
-                            {header.render
-                              ? header.render(row)
-                              : customCellRender[header.key]
-                                ? customCellRender[header.key](row[header.key], row)
-                                : row[header.key] ?? "—"}
-                          </TableCell>
-                        ))}
+                        {headers.map((header) => {
+                          const isRight = header.align === "right" || header.key === "actions";
+                          const isCenter = header.align === "center";
+                          return (
+                            <TableCell
+                              key={header.key}
+                              className={cn(
+                                isRight ? "text-right" : isCenter ? "text-center" : "",
+                                header.cellClassName,
+                                header.className
+                              )}
+                            >
+                              {header.render
+                                ? header.render(row)
+                                : customCellRender[header.key]
+                                  ? customCellRender[header.key](row[header.key], row)
+                                  : row[header.key] ?? "—"}
+                            </TableCell>
+                          );
+                        })}
                       </TableRow>
                     );
                   })
