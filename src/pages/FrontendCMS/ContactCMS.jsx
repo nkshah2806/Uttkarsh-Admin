@@ -103,6 +103,18 @@ export default function ContactCMS() {
               />
             </Field>
           </div>
+          <div className="md:col-span-2">
+            <Field label={<LocalizedText value="Contact Page Map Location" />}>
+              <CMSInput
+                value={data.footer?.mapLocation}
+                onChange={(e) => set("footer.mapLocation", e.target.value)}
+                placeholder={data.footer?.address || "e.g. Utkarsh Corporation, Nashik, Maharashtra"}
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                <LocalizedText value="Enter a business name, full address, or place name to show it on the contact page map. Leave blank to use the office address." />
+              </p>
+            </Field>
+          </div>
           <Field label={<LocalizedText value="Instagram URL" />}>
             <CMSInput
               value={data.footer?.instagramUrl}

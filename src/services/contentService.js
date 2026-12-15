@@ -40,6 +40,7 @@ export const DEFAULT_CONTENT = {
     phone: "",
     email: "",
     address: "",
+    mapLocation: "",
     instagramUrl: "",
     facebookUrl: "",
     youtubeUrl: "",
