@@ -22,6 +22,7 @@ import {
   Tags,
   Pill,
   IndianRupee,
+  BookOpen,
 } from "lucide-react";
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
@@ -98,6 +99,7 @@ export function AppSidebar({ ...props }) {
           { title: t("nav.contactSocial"), url: "/frontend-cms/contact", icon: PhoneCall },
           { title: t("nav.healthCamps"), url: "/frontend-cms/health-camps", icon: HeartPulse },
           { title: t("nav.photoVideoGallery"), url: "/frontend-cms/gallery", icon: ImageIcon },
+          { title: t("nav.aboutPage", "About Page"), url: "/frontend-cms/about", icon: BookOpen },
           { title: t("nav.legalContent"), url: "/frontend-cms/legal-content", icon: Scale },
         ],
       },

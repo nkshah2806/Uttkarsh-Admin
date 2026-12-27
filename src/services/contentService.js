@@ -55,12 +55,20 @@ export const DEFAULT_CONTENT = {
     contactNumber: "",
   },
   about: {
+    eyebrow: "",
     heroTitleLine1: "",
     heroTitleLine2: "",
     heroDescription: "",
     heroImage: "",
     storyTitle: "",
+    storyParagraph1: "",
+    storyParagraph2: "",
+    valuesBadge: "",
+    valuesTitle: "",
     values: [],
+    certificationsBadge: "",
+    certificationsTitle: "",
+    certificationsImage: "",
     certifications: []
   },
   healthCamps: {

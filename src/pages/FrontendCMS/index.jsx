@@ -16,6 +16,7 @@ import {
   Images,
   ArrowRight,
   LayoutTemplate,
+  BookOpen,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
@@ -109,6 +110,16 @@ const CMS_SECTIONS = [
     iconColor: "text-violet-500",
   },
   {
+    titleKey: "cms.secAboutPage",
+    titleFallback: "About Us Page",
+    descKey: "cms.secAboutPageDesc",
+    descFallback: "Edit the About page hero, company story, core values and certifications.",
+    icon: BookOpen,
+    href: "/frontend-cms/about",
+    color: "from-cyan-500/10 to-teal-600/5",
+    iconColor: "text-cyan-600",
+  },
+  {
     titleKey: "cms.secLegalContent",
     descKey: "cms.secLegalContentDesc",
     icon: Scale,
@@ -149,10 +160,10 @@ export default function FrontendCMS() {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-base group-hover:text-violet-600 transition-colors">
-                        {t(section.titleKey)}
+                        {t(section.titleKey, section.titleFallback || section.titleKey)}
                       </h3>
                       <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
-                        {t(section.descKey)}
+                        {t(section.descKey, section.descFallback || section.descKey)}
                       </p>
                     </div>
                   </div>

@@ -35,6 +35,7 @@ import HealthCampsCMS from "./pages/FrontendCMS/HealthCampsCMS";
 import LegalContentManagement from "./pages/FrontendCMS/LegalContentManagement";
 import HealthCampDetails from "./pages/FrontendCMS/HealthCampDetails";
 import GalleryCMS from "./pages/FrontendCMS/GalleryCMS";
+import AboutCMS from "./pages/FrontendCMS/AboutCMS";
 
 function App() {
   const { t } = useTranslation();
@@ -78,6 +79,7 @@ function App() {
             <Route path="/frontend-cms/health-camps" element={<HealthCampsCMS />} />
             <Route path="/frontend-cms/health-camps/:campId" element={<HealthCampDetails />} />
             <Route path="/frontend-cms/gallery" element={<GalleryCMS />} />
+            <Route path="/frontend-cms/about" element={<AboutCMS />} />
             <Route path="/frontend-cms/legal-content" element={<LegalContentManagement />} />
 
             <Route path="/user">
