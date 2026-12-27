@@ -6,6 +6,8 @@ export const DEFAULT_CONTENT = {
   header: {
     announcement: "",
     searchPlaceholder: "",
+    previousWebsiteUrl: "",
+    previousWebsiteLabel: "Previous Website",
   },
   hero: {
     badge: "",
@@ -40,11 +42,17 @@ export const DEFAULT_CONTENT = {
     phone: "",
     email: "",
     address: "",
-    mapLocation: "",
+    mapLocation: "Utkarsh Corporation, Idar, Sabarkantha, Gujarat",
+    mapDirectionsUrl: "",
     instagramUrl: "",
     facebookUrl: "",
     youtubeUrl: "",
     copyrightText: ""
+  },
+  reportFooter: {
+    companyName: "Uttkarsh Corporation",
+    headOfficeAddress: "",
+    contactNumber: "",
   },
   about: {
     heroTitleLine1: "",
@@ -89,6 +97,7 @@ const mergeContent = (dbData) => {
     healthCamps: { ...DEFAULT_CONTENT.healthCamps, ...(dbData.healthCamps || {}) },
     distributorPage: { ...DEFAULT_CONTENT.distributorPage, ...(dbData.distributorPage || {}) },
     policies: { ...DEFAULT_CONTENT.policies, ...(dbData.policies || {}) },
+    reportFooter: { ...DEFAULT_CONTENT.reportFooter, ...(dbData.reportFooter || {}) },
   };
 };
 

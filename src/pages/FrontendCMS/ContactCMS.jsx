@@ -104,14 +104,27 @@ export default function ContactCMS() {
             </Field>
           </div>
           <div className="md:col-span-2">
-            <Field label={<LocalizedText value="Contact Page Map Location" />}>
+            <Field label={<LocalizedText value="Contact Page Map Location (Idar Franchise Center)" />}>
               <CMSInput
                 value={data.footer?.mapLocation}
                 onChange={(e) => set("footer.mapLocation", e.target.value)}
-                placeholder={data.footer?.address || "e.g. Utkarsh Corporation, Nashik, Maharashtra"}
+                placeholder={data.footer?.address || "Utkarsh Corporation, Idar, Sabarkantha, Gujarat"}
               />
               <p className="mt-1 text-xs text-muted-foreground">
-                <LocalizedText value="Enter a business name, full address, or place name to show it on the contact page map. Leave blank to use the office address." />
+                <LocalizedText value="Enter the Idar Franchise Center name/address, coordinates, or a Google Maps embed URL. Leave blank to use the default Idar location." />
+              </p>
+            </Field>
+          </div>
+          <div className="md:col-span-2">
+            <Field label={<LocalizedText value="Google Maps Directions URL (Optional)" />}>
+              <CMSInput
+                type="url"
+                value={data.footer?.mapDirectionsUrl}
+                onChange={(e) => set("footer.mapDirectionsUrl", e.target.value)}
+                placeholder="https://maps.google.com/..."
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                <LocalizedText value="Direct Google Maps share/directions link for the 'Get Directions' button on the Contact Us page." />
               </p>
             </Field>
           </div>

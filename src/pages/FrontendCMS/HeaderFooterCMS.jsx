@@ -97,6 +97,64 @@ export default function HeaderFooterCMS() {
               placeholder={phSearch}
             />
           </Field>
+          <Field label={<LocalizedText value="Previous Website Link Label" />}>
+            <CMSInput
+              value={data.header?.previousWebsiteLabel}
+              onChange={(e) => set("header.previousWebsiteLabel", e.target.value)}
+              placeholder="Previous Website"
+            />
+          </Field>
+          <div className="md:col-span-2">
+            <Field label={<LocalizedText value="Previous Official Website URL" />}>
+              <CMSInput
+                type="url"
+                value={data.header?.previousWebsiteUrl}
+                onChange={(e) => set("header.previousWebsiteUrl", e.target.value)}
+                placeholder="https://..."
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                <LocalizedText value="Shown in the website header and footer to let visitors access the previous Uttkarsh Corporation website." />
+              </p>
+            </Field>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Wellness Report PDF Footer (Head Office Details) */}
+      <Card>
+        <CardHeader>
+          <CardTitle>
+            <LocalizedText value="Wellness Report Footer (Head Office Details)" />
+          </CardTitle>
+          <CardDescription>
+            <LocalizedText value="Official Uttkarsh Corporation H.O. details printed in the footer of every generated Wellness Assessment PDF report." />
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-5 md:grid-cols-2">
+          <Field label={<LocalizedText value="Company Name" />}>
+            <CMSInput
+              value={data.reportFooter?.companyName ?? "Uttkarsh Corporation"}
+              onChange={(e) => set("reportFooter.companyName", e.target.value)}
+              placeholder="Uttkarsh Corporation"
+            />
+          </Field>
+          <Field label={<LocalizedText value="Official Contact Number" />}>
+            <CMSInput
+              value={data.reportFooter?.contactNumber}
+              onChange={(e) => set("reportFooter.contactNumber", e.target.value)}
+              placeholder={data.footer?.phone || "+91 ..."}
+            />
+          </Field>
+          <div className="md:col-span-2">
+            <Field label={<LocalizedText value="Head Office (H.O.) Address" />}>
+              <CMSTextarea
+                rows={2}
+                value={data.reportFooter?.headOfficeAddress}
+                onChange={(e) => set("reportFooter.headOfficeAddress", e.target.value)}
+                placeholder={data.footer?.address || "Enter complete Head Office address..."}
+              />
+            </Field>
+          </div>
         </CardContent>
       </Card>
 

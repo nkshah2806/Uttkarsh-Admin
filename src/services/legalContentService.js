@@ -5,6 +5,7 @@ const BASE = "v1/legal-content";
 export const LEGAL_TYPES = {
     PRIVACY_POLICY: "privacy_policy",
     TERMS_CONDITIONS: "terms_conditions",
+    RETURN_REFUND_POLICY: "return_refund_policy",
 };
 
 export const legalContentService = {

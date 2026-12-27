@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Button } from "@/components/ui/button";
 import { getContent, saveContent, resetContentToDefaults, DEFAULT_CONTENT } from "@/services/contentService";
 import { Field, CMSInput, CMSTextarea, CMSPageHeader, StickyBar, CMSLoader } from "./CMSShared";
+import { MediaUploader } from "@/components/media-uploader";
 import LocalizedText from "@/components/LocalizedText";
 
 export default function TestimonialsCMS() {
@@ -31,7 +32,7 @@ export default function TestimonialsCMS() {
       ...prev,
       testimonials: [
         ...(prev.testimonials || []),
-        { id: Date.now(), name: "Customer Name, City", body: "Great product!", stars: 5 },
+        { id: Date.now(), name: "Customer Name, City", body: "Great product!", stars: 5, image: "" },
       ],
     }));
   };
@@ -107,6 +108,15 @@ export default function TestimonialsCMS() {
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
+                  <MediaUploader
+                    label={<LocalizedText value="Customer Photo (Optional)" />}
+                    value={review.image || ""}
+                    onUploaded={(ref) => updateItem(idx, "image", ref)}
+                    onClear={() => updateItem(idx, "image", "")}
+                    folder="testimonials"
+                    accept="image"
+                    helpText="JPG, JPEG, PNG or WebP (max 5MB)"
+                  />
                   <Field label={<LocalizedText value="Customer Name & City" />}>
                     <CMSInput
                       value={review.name}

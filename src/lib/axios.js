@@ -28,11 +28,18 @@ const axiosInstance = axios.create({
 const stripContentTypeForFormData = (config) => {
   const isFormData = typeof FormData !== "undefined" && config.data instanceof FormData;
   if (!isFormData) return;
-  if (typeof config.headers?.setContentType === "function") {
-    config.headers.setContentType(undefined);
+  // Setting Content-Type to `false` prevents Axios v1.x from falling back to
+  // "application/x-www-form-urlencoded", so the browser generates the proper
+  // multipart/form-data; boundary=... header automatically.
+  if (config.headers) {
+    if (typeof config.headers.setContentType === "function") {
+      config.headers.setContentType(false);
+    } else if (typeof config.headers.set === "function") {
+      config.headers.set("Content-Type", false);
+    } else {
+      config.headers["Content-Type"] = false;
+    }
   }
-  delete config.headers?.["Content-Type"];
-  delete config.headers?.["content-type"];
 };
 
 // Track requests that should drive the global loader. Background calls (for

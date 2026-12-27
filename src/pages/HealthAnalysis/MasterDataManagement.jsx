@@ -787,10 +787,10 @@ export default function MasterDataManagement() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => insertFormatting("3. Recommendations (Pathya / Parhej)")}
+                        onClick={() => insertFormatting("7. अपथ्य")}
                         className="px-2 py-1 rounded bg-white dark:bg-slate-700 border hover:bg-slate-100 text-[11px] font-semibold"
                       >
-                        {t("healthAnalysis.masterDataManagement.btnRecommendations")}
+                        + 7. अपथ्य
                       </button>
                     </div>
 

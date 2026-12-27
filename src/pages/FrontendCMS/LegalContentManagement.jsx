@@ -19,6 +19,7 @@ import {
     Scale,
     Lock,
     ScrollText,
+    RotateCcw,
 } from "lucide-react";
 import { toast } from "sonner";
 import ReusableTable from "@/components/ReusableTable";
@@ -36,9 +37,17 @@ const TYPE_META = {
     },
     [LEGAL_TYPES.TERMS_CONDITIONS]: {
         labelKey: "legal.termsConditions",
+        defaultLabel: "Terms & Conditions",
         icon: ScrollText,
         color: "from-emerald-600 via-teal-600 to-cyan-700",
         chip: "bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300",
+    },
+    [LEGAL_TYPES.RETURN_REFUND_POLICY]: {
+        labelKey: "legal.returnRefundPolicy",
+        defaultLabel: "Return & Refund Policy",
+        icon: RotateCcw,
+        color: "from-amber-600 via-orange-600 to-rose-700",
+        chip: "bg-amber-50 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
     },
 };
 
@@ -102,6 +111,9 @@ export default function LegalContentManagement() {
     );
     const activeTerms = contents.find(
         (c) => c.type === LEGAL_TYPES.TERMS_CONDITIONS && c.is_active
+    );
+    const activeReturnRefund = contents.find(
+        (c) => c.type === LEGAL_TYPES.RETURN_REFUND_POLICY && c.is_active
     );
 
     const totalCount = contents.length;
@@ -190,7 +202,7 @@ export default function LegalContentManagement() {
                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.chip}`}
             >
                 <Icon className="h-3 w-3" />
-                <span>{t(meta.labelKey)}</span>
+                <span>{t(meta.labelKey, meta.defaultLabel || meta.labelKey)}</span>
             </span>
         );
     };
@@ -358,12 +370,15 @@ export default function LegalContentManagement() {
                         <SelectItem value="all">{t("legal.allTypes")}</SelectItem>
                         <SelectItem value={LEGAL_TYPES.PRIVACY_POLICY}>{t("legal.privacyPolicy")}</SelectItem>
                         <SelectItem value={LEGAL_TYPES.TERMS_CONDITIONS}>{t("legal.termsConditions")}</SelectItem>
+                        <SelectItem value={LEGAL_TYPES.RETURN_REFUND_POLICY}>
+                            {t("legal.returnRefundPolicy", "Return & Refund Policy")}
+                        </SelectItem>
                     </SelectContent>
                 </Select>
             </div>
 
             {/* Summary KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                 <Card className="shadow-xs border border-slate-200/80 dark:border-slate-800">
                     <CardContent className="p-4 flex items-center justify-between">
                         <div>
@@ -417,6 +432,26 @@ export default function LegalContentManagement() {
                         </div>
                         <div className="p-3 bg-teal-100 dark:bg-teal-950/60 rounded-xl text-teal-600 dark:text-teal-400">
                             <ScrollText className="h-6 w-6" />
+                        </div>
+                    </CardContent>
+                </Card>
+
+                <Card className="shadow-xs border border-slate-200/80 dark:border-slate-800">
+                    <CardContent className="p-4 flex items-center justify-between">
+                        <div className="min-w-0">
+                            <p className="text-xs font-semibold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+                                {t("legal.activeReturnRefund", "Active Return & Refund")}
+                            </p>
+                            <p
+                                className="text-sm font-bold text-slate-900 dark:text-slate-100 mt-1 truncate max-w-[180px]"
+                                title={activeReturnRefund?.title}
+                            >
+                                {activeReturnRefund ? activeReturnRefund.title : t("legal.noneActive")}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-0.5">{t("legal.shownOnWebsite")}</p>
+                        </div>
+                        <div className="p-3 bg-amber-100 dark:bg-amber-950/60 rounded-xl text-amber-600 dark:text-amber-400">
+                            <RotateCcw className="h-6 w-6" />
                         </div>
                     </CardContent>
                 </Card>
@@ -523,6 +558,9 @@ export default function LegalContentManagement() {
                                         <SelectItem value={LEGAL_TYPES.TERMS_CONDITIONS}>
                                             {t("legal.termsConditions")}
                                         </SelectItem>
+                                        <SelectItem value={LEGAL_TYPES.RETURN_REFUND_POLICY}>
+                                            {t("legal.returnRefundPolicy", "Return & Refund Policy")}
+                                        </SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -542,9 +580,55 @@ export default function LegalContentManagement() {
                             </div>
 
                             <div>
-                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">
-                                    {t("legal.contentLabel")} <span className="text-rose-500">*</span>
-                                </label>
+                                <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                                    <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                        {t("legal.contentLabel")} <span className="text-rose-500">*</span>
+                                    </label>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    content: prev.content
+                                                        ? `${prev.content.trimEnd()}\n\n**Section Heading**\n`
+                                                        : "**Section Heading**\n",
+                                                }))
+                                            }
+                                            className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold hover:bg-slate-100"
+                                        >
+                                            + Heading
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    content: prev.content
+                                                        ? `${prev.content.trimEnd()}\n• Bullet point`
+                                                        : "• Bullet point",
+                                                }))
+                                            }
+                                            className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold hover:bg-slate-100"
+                                        >
+                                            + Bullet
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setForm((prev) => ({
+                                                    ...prev,
+                                                    content: prev.content
+                                                        ? `${prev.content.trimEnd()}\n1. Numbered step`
+                                                        : "1. Numbered step",
+                                                }))
+                                            }
+                                            className="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-[11px] font-semibold hover:bg-slate-100"
+                                        >
+                                            + Step
+                                        </button>
+                                    </div>
+                                </div>
                                 <textarea
                                     rows={12}
                                     required
@@ -553,6 +637,9 @@ export default function LegalContentManagement() {
                                     onChange={(e) => setForm({ ...form, content: e.target.value })}
                                     className="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                                 />
+                                <p className="mt-1 text-[11px] text-slate-400">
+                                    Tip: Separate sections with a blank line. Wrap section titles in **Heading**, start list lines with • or numbers.
+                                </p>
                             </div>
 
                             <div className="p-3.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 flex items-center justify-between">
@@ -561,7 +648,7 @@ export default function LegalContentManagement() {
                                         {t("legal.activeLabel")}
                                     </p>
                                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                                        {t("legal.activeHelp", { type: t(TYPE_META[form.type]?.labelKey) })}
+                                        {t("legal.activeHelp", { type: t(TYPE_META[form.type]?.labelKey, TYPE_META[form.type]?.defaultLabel) })}
                                     </p>
                                 </div>
                                 <label className="relative inline-flex items-center cursor-pointer">
@@ -713,7 +800,7 @@ export default function LegalContentManagement() {
                             <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-700 dark:text-amber-300 flex items-start gap-2">
                                 <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
                                 <span>
-                                    {t("legal.activeDeleteWarning", { type: t(TYPE_META[deletingContent.type]?.labelKey) })}
+                                    {t("legal.activeDeleteWarning", { type: t(TYPE_META[deletingContent.type]?.labelKey, TYPE_META[deletingContent.type]?.defaultLabel) })}
                                 </span>
                             </div>
                         )}
